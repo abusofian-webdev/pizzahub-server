@@ -4,11 +4,18 @@ import { connectDB } from "./db.js";
 
 const { db } = await connectDB();
 
+const allowedOrigins = [
+  process.env.CLIENT_URL,
+  "http://localhost:3000",
+  "https://pizzahub-client-iu5v.vercel.app",
+  "https://pizzahub-client-iu5v-git-main-sofian14.vercel.app",
+].filter(Boolean);
+
 export const auth = betterAuth({
   database: mongodbAdapter(db),
   baseURL: process.env.BETTER_AUTH_URL || "http://localhost:8000",
   secret: process.env.BETTER_AUTH_SECRET,
-  trustedOrigins: [process.env.CLIENT_URL || "http://localhost:3000"],
+  trustedOrigins: allowedOrigins,
   emailAndPassword: {
     enabled: true,
   },
@@ -46,6 +53,12 @@ export const auth = betterAuth({
           };
         },
       },
+    },
+  },
+  advanced: {
+    defaultCookieAttributes: {
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      secure: process.env.NODE_ENV === "production",
     },
   },
 });
