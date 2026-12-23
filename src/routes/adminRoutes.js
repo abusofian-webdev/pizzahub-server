@@ -27,7 +27,7 @@ router.get("/stats", async (req, res) => {
     ] = await Promise.all([
       usersCol.countDocuments({}),
       usersCol.countDocuments({ role: "vendor" }),
-      usersCol.countDocuments({ role: "user" }),
+      usersCol.countDocuments({ role: { $in: ["user", "customer"] } }),
       usersCol.countDocuments({ role: "vendor", premium: true }),
       productsCol.countDocuments({}),
       productsCol.countDocuments({ status: "pending" }),
@@ -104,7 +104,9 @@ router.patch("/products/:id/approval", async (req, res) => {
     const { status } = req.body;
 
     if (!ObjectId.isValid(id) || !["approved", "rejected"].includes(status)) {
-      return res.status(400).json({ message: "Valid product ID and status ('approved'/'rejected') required." });
+      return res
+        .status(400)
+        .json({ message: "Valid product ID and status ('approved'/'rejected') required." });
     }
 
     const { db } = await connectDB();
@@ -126,7 +128,11 @@ router.patch("/products/:id/approval", async (req, res) => {
 router.get("/orders", async (req, res) => {
   try {
     const { db } = await connectDB();
-    const orders = await db.collection("orders").find({}).sort({ createdAt: -1 }).toArray();
+    const orders = await db
+      .collection("orders")
+      .find({})
+      .sort({ createdAt: -1 })
+      .toArray();
     res.json({ orders });
   } catch (error) {
     res.status(500).json({ message: "Failed to fetch orders." });
@@ -136,10 +142,29 @@ router.get("/orders", async (req, res) => {
 router.get("/payments", async (req, res) => {
   try {
     const { db } = await connectDB();
-    const payments = await db.collection("payments").find({}).sort({ verifiedAt: -1 }).toArray();
+    const payments = await db
+      .collection("payments")
+      .find({})
+      .sort({ verifiedAt: -1 })
+      .toArray();
     res.json({ payments });
   } catch (error) {
     res.status(500).json({ message: "Failed to fetch payment records." });
+  }
+});
+
+// New route to fix 404 on /admin/transactions
+router.get("/transactions", async (req, res) => {
+  try {
+    const { db } = await connectDB();
+    const transactions = await db
+      .collection("payments")
+      .find({})
+      .sort({ verifiedAt: -1, createdAt: -1 })
+      .toArray();
+    res.json({ transactions });
+  } catch (error) {
+    res.status(500).json({ message: "Failed to fetch transactions." });
   }
 });
 

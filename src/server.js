@@ -14,25 +14,31 @@ import adminRoutes from "./routes/adminRoutes.js";
 const app = express();
 const PORT = process.env.PORT || 8000;
 
+const normalizeOrigin = (url) => (url ? url.trim().replace(/\/+$/, "") : "");
+
 const allowedOrigins = [
   process.env.CLIENT_URL,
   "http://localhost:3000",
-  "https://pizzahub-client-iu5v.vercel.app",
-  "https://pizzahub-client-iu5v-git-main-sofian14.vercel.app",
-].filter(Boolean);
+  "https://pizzahub-client-jade-five.vercel.app",
+]
+  .map(normalizeOrigin)
+  .filter(Boolean);
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error("Not allowed by CORS"));
-      }
-    },
-    credentials: true,
-  })
-);
+const corsOptions = {
+  origin: (origin, callback) => {
+    const cleanOrigin = normalizeOrigin(origin);
+    if (!cleanOrigin || allowedOrigins.includes(cleanOrigin)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`Not allowed by CORS: ${cleanOrigin}`));
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+};
+
+app.use(cors(corsOptions));
+app.options("/{*splat}", cors(corsOptions));
 
 // Better Auth Endpoints (/api/auth/*)
 app.all("/api/auth/*splat", toNodeHandler(auth));
